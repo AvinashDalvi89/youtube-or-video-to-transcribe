@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Transcription</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Video Transcription</h1>
+            <p class="subtitle">Transcribe YouTube videos or local files with Whisper AI</p>
+        </header>
+
+        <main>
+            <form id="transcription-form">
+                <!-- Input Type Selection -->
+                <div class="input-type-selector">
+                    <label class="radio-label">
+                        <input type="radio" name="input_type" value="url" checked>
+                        <span>YouTube URL</span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="input_type" value="file">
+                        <span>Upload File</span>
+                    </label>
+                </div>
+
+                <!-- YouTube URL Input -->
+                <div id="url-input-section" class="input-section">
+                    <label for="url">YouTube URL</label>
+                    <input type="text" id="url" name="url" placeholder="https://youtube.com/watch?v=...">
+                </div>
+
+                <!-- File Upload Input -->
+                <div id="file-input-section" class="input-section hidden">
+                    <label for="file">Upload Video/Audio File</label>
+                    <div class="file-upload-wrapper">
+                        <input type="file" id="file" name="file" accept="{{ video_extensions | join(',') }},{{ audio_extensions | join(',') }}">
+                        <div class="file-upload-text">
+                            <span id="file-name">Click or drag to upload</span>
+                        </div>
+                    </div>
+                    <p class="help-text">Supported: MP4, MKV, AVI, MOV, WebM, MP3, WAV, M4A</p>
+                </div>
+
+                <!-- Options -->
+                <div class="options-section">
+                    <div class="option-group">
+                        <label for="language">Language</label>
+                        <select id="language" name="language">
+                            <option value="">Auto-detect</option>
+                            {% for code, name in languages.items() %}
+                            <option value="{{ code }}">{{ name }} ({{ code }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="option-group">
+                        <label for="model">Whisper Model</label>
+                        <select id="model" name="model">
+                            {% for model in models %}
+                            <option value="{{ model }}" {% if model == 'base' %}selected{% endif %}>{{ model }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="checkbox-options">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="force_whisper" name="force_whisper">
+                        <span>Force Whisper (skip YouTube captions)</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="timestamps" name="timestamps">
+                        <span>Include timestamps</span>
+                    </label>
+                </div>
+
+                <button type="submit" id="submit-btn">
+                    <span class="btn-text">Transcribe</span>
+                    <span class="btn-loading hidden">Processing...</span>
+                </button>
+            </form>
+
+            <!-- Progress Section -->
+            <div id="progress-section" class="hidden">
+                <div class="progress-bar">
+                    <div class="progress-bar-inner"></div>
+                </div>
+                <p id="progress-text">Starting transcription...</p>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results-section" class="hidden">
+                <div class="results-header">
+                    <h2>Transcription Result</h2>
+                    <div class="results-meta">
+                        <span id="result-title"></span>
+                        <span id="result-language"></span>
+                        <span id="result-source"></span>
+                    </div>
+                </div>
+                <div class="results-content">
+                    <textarea id="result-text" readonly></textarea>
+                </div>
+                <div class="results-actions">
+                    <button id="copy-btn" class="btn-secondary">Copy to Clipboard</button>
+                    <button id="download-btn" class="btn-secondary">Download</button>
+                </div>
+            </div>
+
+            <!-- Error Section -->
+            <div id="error-section" class="hidden">
+                <div class="error-message">
+                    <strong>Error:</strong>
+                    <span id="error-text"></span>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>Powered by yt-dlp and OpenAI Whisper</p>
+        </footer>
+    </div>
+
+    <script>
+        // DOM Elements
+        const form = document.getElementById('transcription-form');
+        const urlInput = document.getElementById('url-input-section');
+        const fileInput = document.getElementById('file-input-section');
+        const fileUpload = document.getElementById('file');
+        const fileName = document.getElementById('file-name');
+        const submitBtn = document.getElementById('submit-btn');
+        const btnText = submitBtn.querySelector('.btn-text');
+        const btnLoading = submitBtn.querySelector('.btn-loading');
+        const progressSection = document.getElementById('progress-section');
+        const progressText = document.getElementById('progress-text');
+        const resultsSection = document.getElementById('results-section');
+        const resultText = document.getElementById('result-text');
+        const errorSection = document.getElementById('error-section');
+        const errorText = document.getElementById('error-text');
+
+        // Input type switching
+        document.querySelectorAll('input[name="input_type"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                if (e.target.value === 'url') {
+                    urlInput.classList.remove('hidden');
+                    fileInput.classList.add('hidden');
+                } else {
+                    urlInput.classList.add('hidden');
+                    fileInput.classList.remove('hidden');
+                }
+            });
+        });
+
+        // File upload display
+        fileUpload.addEventListener('change', () => {
+            if (fileUpload.files.length > 0) {
+                fileName.textContent = fileUpload.files[0].name;
+            } else {
+                fileName.textContent = 'Click or drag to upload';
+            }
+        });
+
+        // Form submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Reset UI
+            resultsSection.classList.add('hidden');
+            errorSection.classList.add('hidden');
+
+            // Show loading state
+            submitBtn.disabled = true;
+            btnText.classList.add('hidden');
+            btnLoading.classList.remove('hidden');
+            progressSection.classList.remove('hidden');
+            progressText.textContent = 'Starting transcription...';
+
+            // Prepare form data
+            const formData = new FormData(form);
+            formData.set('force_whisper', document.getElementById('force_whisper').checked ? 'true' : 'false');
+            formData.set('timestamps', document.getElementById('timestamps').checked ? 'true' : 'false');
+
+            try {
+                progressText.textContent = 'Processing... This may take a while for longer videos.';
+
+                const response = await fetch('/transcribe', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Transcription failed');
+                }
+
+                // Show results
+                document.getElementById('result-title').textContent = data.title || 'Untitled';
+                document.getElementById('result-language').textContent = `Language: ${data.language}`;
+                document.getElementById('result-source').textContent = `Source: ${data.source}`;
+                resultText.value = data.formatted_text || data.text;
+
+                // Store data for download
+                resultText.dataset.title = data.title || 'transcript';
+                resultText.dataset.language = data.language;
+                resultText.dataset.source = data.source;
+
+                progressSection.classList.add('hidden');
+                resultsSection.classList.remove('hidden');
+
+            } catch (error) {
+                progressSection.classList.add('hidden');
+                errorText.textContent = error.message;
+                errorSection.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                btnText.classList.remove('hidden');
+                btnLoading.classList.add('hidden');
+            }
+        });
+
+        // Copy to clipboard
+        document.getElementById('copy-btn').addEventListener('click', async () => {
+            await navigator.clipboard.writeText(resultText.value);
+            const copyBtn = document.getElementById('copy-btn');
+            const originalText = copyBtn.textContent;
+            copyBtn.textContent = 'Copied!';
+            setTimeout(() => {
+                copyBtn.textContent = originalText;
+            }, 2000);
+        });
+
+        // Download transcript
+        document.getElementById('download-btn').addEventListener('click', async () => {
+            const response = await fetch('/download', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    text: resultText.value,
+                    title: resultText.dataset.title,
+                    language: resultText.dataset.language,
+                    source: resultText.dataset.source
+                })
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${resultText.dataset.title.replace(/\s+/g, '_').substring(0, 50)}_transcript.txt`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                a.remove();
+            }
+        });
+    </script>
+</body>
+</html>

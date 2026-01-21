@@ -1,0 +1,19 @@
+# Video Transcription Application Dependencies
+
+# NumPy < 2 for PyTorch/Whisper compatibility
+numpy<2
+
+# YouTube downloading and caption extraction
+yt-dlp>=2023.12.30
+
+# OpenAI Whisper for local transcription
+openai-whisper>=20231117
+
+# Web framework
+flask>=3.0.0
+
+# Audio processing (requires ffmpeg system dependency)
+# Note: ffmpeg must be installed separately on your system
+# macOS: brew install ffmpeg
+# Ubuntu: sudo apt install ffmpeg
+# Windows: Download from https://ffmpeg.org/download.html
