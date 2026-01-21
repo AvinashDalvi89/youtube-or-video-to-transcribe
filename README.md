@@ -15,7 +15,7 @@ A video transcription tool that transcribes audio from YouTube videos or local m
 
 **Linux/macOS:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/AvinashDalvi89/youtube-to-transcribe/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/AvinashDalvi89/youtube-or-video-to-transcribe/main/install.sh | sh
 ```
 
 This will automatically:
@@ -60,8 +60,8 @@ ffmpeg -version
 **1. Clone the Repository**
 
 ```bash
-git clone https://github.com/AvinashDalvi89/youtube-to-transcribe.git
-cd youtube-to-transcribe
+git clone https://github.com/AvinashDalvi89/youtube-or-video-to-transcribe.git
+cd youtube-or-video-to-transcribe
 ```
 
 **2. Create Virtual Environment (Recommended)**

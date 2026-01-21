@@ -9,8 +9,8 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Configuration - UPDATE THIS WITH YOUR REPO URL
-REPO_URL="https://github.com/AvinashDalvi89/youtube-to-transcribe.git"
-INSTALL_DIR="$HOME/youtube-to-transcribe"
+REPO_URL="https://github.com/AvinashDalvi89/youtube-or-video-to-transcribe.git"
+INSTALL_DIR="$HOME/youtube-or-video-to-transcribe"
 
 print_banner() {
     echo -e "${BLUE}"
