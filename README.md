@@ -11,9 +11,24 @@ A video transcription tool that transcribes audio from YouTube videos or local m
 - **Timestamp Support**: Optional timestamps in output
 - **Multiple Whisper Models**: Choose from tiny, base, small, medium, or large models
 
-## Prerequisites
+## Quick Installation
 
-### System Requirements
+**Linux/macOS:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/AvinashDalvi89/youtube-to-transcribe/main/install.sh | sh
+```
+
+This will automatically:
+- Check for Python 3.8+ and pip
+- Install FFmpeg (if not present)
+- Clone the repository
+- Set up virtual environment
+- Install all dependencies
+- Optionally create a `transcribe` command alias
+
+## Manual Installation
+
+### Prerequisites
 
 - Python 3.8+
 - FFmpeg (required for audio extraction)
@@ -40,23 +55,23 @@ sudo apt install ffmpeg
 ffmpeg -version
 ```
 
-## Local Setup
+### Setup Steps
 
-### 1. Clone the Repository
+**1. Clone the Repository**
 
 ```bash
-git clone <repository-url>
-cd youtube-to-transribe
+git clone https://github.com/AvinashDalvi89/youtube-to-transcribe.git
+cd youtube-to-transcribe
 ```
 
-### 2. Create Virtual Environment (Recommended)
+**2. Create Virtual Environment (Recommended)**
 
 ```bash
 python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 ```
 
-### 3. Install Python Dependencies
+**3. Install Python Dependencies**
 
 ```bash
 pip install -r requirements.txt
